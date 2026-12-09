@@ -31,6 +31,7 @@ PRESETS: dict[str, tuple[float, float, float, float]] = {
     "ease": (1 / 3, 0.0, 2 / 3, 1.0),
     "ease_in": (1 / 3, 0.0, 2 / 3, 2 / 3),
     "ease_out": (1 / 3, 1 / 3, 2 / 3, 1.0),
+    "ease_in_out": (0.42, 0.0, 0.58, 1.0),
 }
 KINDS = ("linear", "hold", *PRESETS)
 
@@ -200,6 +201,7 @@ def _selftest() -> int:
     check("parse None→linear", parse_ease(None) == "linear" and parse_ease("") == "linear")
     check("parse hold", parse_ease("HOLD") == "hold")
     check("parse ease-in 하이픈", parse_ease("ease-in") == PRESETS["ease_in"])
+    check("parse ease-in-out 하이픈", parse_ease("ease-in-out") == PRESETS["ease_in_out"])
     check("parse 손잡이", parse_ease([0.25, 0.1, 0.25, 1]) == (0.25, 0.1, 0.25, 1.0))
     check("모르는 이름은 거부", raises(lambda: parse_ease("bounce")))
     check("손잡이 길이 3 거부", raises(lambda: parse_ease([0, 0, 1])))
@@ -209,7 +211,7 @@ def _selftest() -> int:
     check("엉뚱한 타입 거부", raises(lambda: parse_ease(3)))
 
     # 2) 진행 비율의 기본 성질
-    for name in ("linear", "ease", "ease_in", "ease_out", [0.42, 0, 0.58, 1]):
+    for name in ("linear", "ease", "ease_in", "ease_out", "ease_in_out"):
         check(f"{name} 시작 0", abs(progress(name, 0.0)) < 1e-12)
         check(f"{name} 끝 1", abs(progress(name, 1.0) - 1.0) < 1e-12)
     check("ease 가운데는 0.5", abs(progress("ease", 0.5) - 0.5) < 1e-9)
@@ -224,7 +226,7 @@ def _selftest() -> int:
     check("손잡이 y 의 무한대 거부", raises(lambda: parse_ease([0.3, 0, 0.6, float("inf")])))
 
     # 3) 단조(시간이 거꾸로 가지 않으면 ease 계열 값은 줄지 않는다)
-    for name in ("ease", "ease_in", "ease_out"):
+    for name in ("ease", "ease_in", "ease_out", "ease_in_out"):
         prev = -1.0
         mono = True
         for i in range(0, 1001):
@@ -257,7 +259,7 @@ def _selftest() -> int:
     check("값이 내려가는 구간", expand_segment(0, 100, 4, 0, "ease")[6][1] < 100)
 
     # 7) 직선 조각 근사 오차 상한
-    for name in ("ease", "ease_in", "ease_out"):
+    for name in ("ease", "ease_in", "ease_out", "ease_in_out"):
         e = max_linearization_error(name)
         check(f"근사 오차 {name} < 0.5%", e < 0.005, f"{e:.4f}")
     check("조각 수를 늘리면 오차가 준다", max_linearization_error("ease", 24) < max_linearization_error("ease", 6))
