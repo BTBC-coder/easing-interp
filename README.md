@@ -40,6 +40,31 @@ e.max_linearization_error("ease")       # 직선 조각 근사의 최대 오차 
 
 MIT
 
+### FFmpeg 예제 / FFmpeg example
+
+`expand_segment()`의 점을 직선으로 이어 흰 사각형을 움직입니다.
+Run this from the repository root with FFmpeg on your PATH. Each `if` selects
+one line segment using the frame time `t` in seconds. The quotes around the
+expression keep its commas inside the `overlay` filter's `x` argument.
+
+```python
+import subprocess
+from easing_interp import expand_segment
+
+points = expand_segment(0, 0, 1, 160, "ease", pieces=4)
+x = str(points[-1][1])  # Hold the final position after the segment.
+for (t0, x0), (t1, x1) in reversed(list(zip(points, points[1:]))):
+    line = f"{x0}+({x1-x0})*(t-{t0})/({t1-t0})"
+    x = f"if(lt(t,{t1}),{line},{x})"
+
+subprocess.run([
+    "ffmpeg", "-f", "lavfi", "-i", "color=black:s=192x32:r=20:d=1.2",
+    "-f", "lavfi", "-i", "color=white:s=8x8:r=20:d=1.2",
+    "-filter_complex", f"overlay=x='{x}':y=12:format=yuv444",
+    "-c:v", "ffv1", "motion.mkv",
+], check=True)
+```
+
 ## English
 
 A tiny, dependency-free Python module that turns keyframe easing (ease, ease-in/out, hold, CSS-style cubic-bezier) into polyline points, so renderers that only support linear interpolation (e.g. ffmpeg expressions) can still produce smooth motion. Run `python easing_interp.py --self-test`. Contributions welcome — see CONTRIBUTING.md.
